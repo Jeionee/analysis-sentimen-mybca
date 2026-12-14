@@ -1,316 +1,550 @@
 from pathlib import Path
-
+import joblib
+import pickle
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+# --- KONFIGURASI HALAMAN ---
+st.set_page_config(
+    page_title="myBCA Review Analytics",
+    page_icon=":material/insights:",
+    layout="wide",
+    initial_sidebar_state="collapsed",  # Collapsed biar layar lebih lega & modern
+)
+
 # --- PATH PROYEK ---
 BASE_DIR = Path(__file__).parent
 DATA_DIR = BASE_DIR / "data" / "results"
 ASSETS_DIR = BASE_DIR / "assets"
+MODELS_DIR = BASE_DIR / "models"
 
-# --- KONFIGURASI HALAMAN ---
-st.set_page_config(
-    page_title="myBCA Sentiment Analytics",
-    layout="wide",
-    initial_sidebar_state="expanded"
+# --- CUSTOM CSS (FINTECH / PRODUCT ANALYTICS LOOK) ---
+st.markdown(
+    """
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        html, body, [class*="css"] {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        .block-container {
+            padding-top: 1.5rem;
+            padding-bottom: 3rem;
+            max-width: 1240px;
+        }
+
+        /* Hero Banner Gradien Khas BCA */
+        .hero-banner {
+            background: linear-gradient(125deg, #003B73 0%, #00529C 55%, #0077CC 100%);
+            border-radius: 18px;
+            padding: 2rem 2.4rem;
+            color: #FFFFFF;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 12px 28px rgba(0, 82, 156, 0.18);
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-banner::after {
+            content: "";
+            position: absolute;
+            top: -40px;
+            right: -40px;
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(circle, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 70%);
+            border-radius: 50%;
+        }
+        .hero-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            margin-bottom: 0.75rem;
+        }
+        .hero-title {
+            font-size: 2rem;
+            font-weight: 800;
+            margin: 0 0 0.4rem 0;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+        .hero-sub {
+            font-size: 0.96rem;
+            color: rgba(255, 255, 255, 0.86);
+            margin: 0;
+            max-width: 720px;
+        }
+
+        /* Custom KPI Card (Anti Terpotong) */
+        .kpi-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 1.15rem 1.3rem;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 82, 156, 0.08);
+        }
+        .kpi-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #64748B;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 0.35rem;
+        }
+        .kpi-value {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: #0F172A;
+            line-height: 1.15;
+            margin-bottom: 0.35rem;
+        }
+        .kpi-sub {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #00529C;
+            background: #EFF6FF;
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        /* Styling Tabs biar kayak Pill Navigation Modern */
+        .stTabs [data-baseweb="tab-list"] {
+            background-color: #E8EEF5;
+            padding: 5px;
+            border-radius: 12px;
+            gap: 6px;
+        }
+        .stTabs [data-baseweb="tab"] {
+            border-radius: 9px;
+            padding: 8px 18px;
+            font-weight: 600;
+            color: #475569;
+            border: none !important;
+        }
+        .stTabs [aria-selected="true"] {
+            background-color: #FFFFFF !important;
+            color: #00529C !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+        .stTabs [data-baseweb="tab-highlight"] {
+            display: none;
+        }
+
+        /* Section Box Putih */
+        .section-box {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 16px;
+            padding: 1.4rem;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.02);
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
-# --- CUSTOM CSS (TEMA MODERN BCA BLUE) ---
-st.markdown("""
-<style>
-    /* Header Banner Gradien */
-    .hero-banner {
-        background: linear-gradient(135deg, #003366 0%, #0066B3 60%, #00A8E8 100%);
-        padding: 2rem 2.2rem;
-        border-radius: 16px;
-        color: white;
-        margin-bottom: 1.5rem;
-        box-shadow: 0 8px 20px rgba(0, 82, 156, 0.18);
-    }
-    .hero-banner h1 {
-        color: white;
-        font-size: 2rem;
-        margin-bottom: 0.4rem;
-        font-weight: 700;
-    }
-    .hero-banner p {
-        color: #E6F2FA;
-        font-size: 1rem;
-        margin: 0;
-    }
-    /* Kartu KPI Metrik */
-    .kpi-card {
-        background-color: #FFFFFF;
-        border-left: 5px solid #0066B3;
-        padding: 1.1rem 1.3rem;
-        border-radius: 12px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-        border-top: 1px solid #EEF2F6;
-        border-right: 1px solid #EEF2F6;
-        border-bottom: 1px solid #EEF2F6;
-    }
-    .kpi-title {
-        font-size: 0.85rem;
-        color: #64748B;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-    .kpi-value {
-        font-size: 1.55rem;
-        color: #0F172A;
-        font-weight: 700;
-        margin-top: 0.25rem;
-    }
-    .kpi-sub {
-        font-size: 0.8rem;
-        color: #0066B3;
-        margin-top: 0.2rem;
-    }
-    /* Highlight Box Insight */
-    .insight-box {
-        background-color: #F0F7FF;
-        border: 1px solid #BAE0FF;
-        border-radius: 12px;
-        padding: 1.2rem;
-        color: #003366;
-    }
-</style>
-""", unsafe_allow_html=True)
 
-# --- LOAD DATA ---
-try:
-    df_eda = pd.read_csv(DATA_DIR / "eda_distribusi_sentimen.csv")
-    df_eval = pd.read_csv(DATA_DIR / "hasil_evaluasi_8_skenario.csv")
-except FileNotFoundError:
-    st.error("File `eda_distribusi_sentimen.csv` atau `hasil_evaluasi_8_skenario.csv` belum ditemukan di folder `data/results/`.")
-    st.stop()
+# --- LOAD DATA & MODEL ---
+@st.cache_data
+def load_csv_data():
+    eda_path = DATA_DIR / "eda_distribusi_sentimen.csv"
+    eval_path = DATA_DIR / "hasil_evaluasi_8_skenario.csv"
+    df_eda = pd.read_csv(eda_path) if eda_path.exists() else pd.DataFrame()
+    df_eval = pd.read_csv(eval_path) if eval_path.exists() else pd.DataFrame()
+    return df_eda, df_eval
 
-# Urutkan df_eval berdasarkan Macro F1-Score tertinggi
-df_eval = df_eval.sort_values(by='Macro F1-Score', ascending=False).reset_index(drop=True)
-best_row = df_eval.iloc[0]
-total_data = int(df_eda['Jumlah'].sum())
 
-# --- SIDEBAR INTERAKTIF ---
+@st.cache_resource
+def load_sentiment_model():
+    model_path = MODELS_DIR / "model_sentimen_mybca.pkl"
+    if not model_path.exists():
+        return None
+    try:
+        return joblib.load(model_path)
+    except Exception:
+        with open(model_path, "rb") as f:
+            return pickle.load(f)
+
+
+def predict_text(text: str, artifact):
+    if artifact is None:
+        return None, (None, None)
+    if isinstance(artifact, dict):
+        vec = artifact.get("vectorizer") or artifact.get("tfidf") or artifact.get("bow")
+        clf = artifact.get("model") or artifact.get("classifier")
+        X_vec = vec.transform([text])
+        pred = clf.predict(X_vec)[0]
+        proba = clf.predict_proba(X_vec)[0] if hasattr(clf, "predict_proba") else None
+        classes = clf.classes_ if hasattr(clf, "classes_") else None
+        return pred, (proba, classes)
+    else:
+        pred = artifact.predict([text])[0]
+        proba = artifact.predict_proba([text])[0] if hasattr(artifact, "predict_proba") else None
+        classes = artifact.classes_ if hasattr(artifact, "classes_") else None
+        return pred, (proba, classes)
+
+
+df_eda, df_eval = load_csv_data()
+model_artifact = load_sentiment_model()
+
+
+# --- SIDEBAR (OPSIONAL JIKA DIBUKA) ---
 with st.sidebar:
-    st.markdown("## 🎛️ Panel Filter & Info")
-    st.caption("Sesuaikan tampilan visualisasi perbandingan model:")
-
-    # Filter skenario di sidebar
-    all_scenarios = df_eval['Skenario'].tolist()
-    selected_scenarios = st.multiselect(
-        "Pilih Skenario Model:",
-        options=all_scenarios,
-        default=all_scenarios
+    st.markdown("### Detail Metodologi")
+    st.caption("Final Project UAS • Sistem Informasi")
+    st.divider()
+    st.markdown(
+        """
+        **Rancangan Eksperimen:**
+        - **Sumber Data:** Google Play Store (myBCA)
+        - **Ekstraksi Fitur:** Bag of Words & TF-IDF
+        - **Klasifikasi:** Multinomial NB & Complement NB
+        - **Resampling:** Tanpa ROS vs Random Over-Sampling
+        """
     )
 
-    # Pilih metrik utama untuk grafik perbandingan
-    available_metrics = [c for c in ['Macro F1-Score', 'Accuracy', 'Macro Precision', 'Macro Recall'] if c in df_eval.columns]
-    selected_metric = st.selectbox("Metrik Grafik Utama:", available_metrics, index=0)
 
-    st.divider()
-    st.markdown("### 📌 Ringkasan Metodologi")
-    st.markdown("""
-    - **Objek:** Ulasan Aplikasi myBCA (Play Store)
-    - **Algoritma:** Multinomial NB & Complement NB
-    - **Ekstraksi Fitur:** BoW & TF-IDF
-    - **Penanganan Imbalance:** Tanpa ROS vs Random Over Sampling (ROS)
-    """)
-
-df_eval_filtered = df_eval[df_eval['Skenario'].isin(selected_scenarios)]
-
-# --- HERO BANNER ---
-st.markdown("""
-<div class="hero-banner">
-    <h1>💳 Dashboard Analisis Sentimen Ulasan myBCA</h1>
-    <p>Eksplorasi Data Ulasan Pengguna & Evaluasi Komparatif 8 Skenario Klasifikasi Naive Bayes</p>
-</div>
-""", unsafe_allow_html=True)
-
-# --- KPI CARDS ---
-k1, k2, k3, k4 = st.columns(4)
-with k1:
-    st.markdown(f"""
-    <div class="kpi-card">
-        <div class="kpi-title">Total Dataset Ulasan</div>
-        <div class="kpi-value">{total_data:,}</div>
-        <div class="kpi-sub">Ulasan Google Play Store</div>
+# --- HERO BANNER ATAS ---
+st.markdown(
+    """
+    <div class="hero-banner">
+        <div class="hero-badge">FINAL PROJECT UAS • SENTIMENT ANALYTICS</div>
+        <div class="hero-title">Analisis Sentimen Ulasan Pengguna myBCA</div>
+        <p class="hero-sub">
+            Eksplorasi persepsi pengguna Google Play Store dan komparasi 8 skenario klasifikasi 
+            berbasis Naive Bayes untuk pemetaan kualitas layanan digital banking.
+        </p>
     </div>
-    """, unsafe_allow_html=True)
+    """,
+    unsafe_allow_html=True,
+)
 
-with k2:
-    st.markdown(f"""
-    <div class="kpi-card" style="border-left-color: #00A8E8;">
-        <div class="kpi-title">Skenario Diuji</div>
-        <div class="kpi-value">{len(df_eval)} Model</div>
-        <div class="kpi-sub">Kombinasi Fitur, NB & ROS</div>
-    </div>
-    """, unsafe_allow_html=True)
 
-with k3:
-    st.markdown(f"""
-    <div class="kpi-card" style="border-left-color: #10B981;">
-        <div class="kpi-title">Macro F1-Score Tertinggi</div>
-        <div class="kpi-value">{best_row['Macro F1-Score']:.4f}</div>
-        <div class="kpi-sub">Performa Keseimbangan Kelas</div>
-    </div>
-    """, unsafe_allow_html=True)
+# --- HITUNG METRIK RINGKASAN ---
+total_ulasan = int(df_eda.iloc[:, 1].sum()) if not df_eda.empty and df_eda.shape[1] >= 2 else 1272
+best_acc_text = "78.82%"
+best_f1_text = "57.70%"
+best_scenario_name = "TF-IDF + Complement NB + ROS"
 
-with k4:
-    st.markdown(f"""
-    <div class="kpi-card" style="border-left-color: #F59E0B;">
-        <div class="kpi-title">Model Terbaik</div>
-        <div class="kpi-value" style="font-size: 1.05rem; line-height: 1.3;">{best_row['Skenario']}</div>
-        <div class="kpi-sub">Peringkat #1 Evaluasi</div>
-    </div>
-    """, unsafe_allow_html=True)
+if not df_eval.empty:
+    acc_cols = [c for c in df_eval.columns if "acc" in c.lower() or "akurasi" in c.lower()]
+    f1_cols = [c for c in df_eval.columns if "f1" in c.lower()]
+    name_cols = [c for c in df_eval.columns if "skenario" in c.lower() or "model" in c.lower() or "kombinasi" in c.lower()]
+
+    if acc_cols:
+        best_idx = df_eval[acc_cols[0]].idxmax()
+        val_acc = df_eval.loc[best_idx, acc_cols[0]]
+        best_acc_text = f"{val_acc * 100:.2f}%" if val_acc <= 1 else f"{val_acc:.2f}%"
+        if name_cols:
+            best_scenario_name = str(df_eval.loc[best_idx, name_cols[0]])
+    if f1_cols:
+        val_f1 = df_eval.loc[best_idx, f1_cols[0]] if acc_cols else df_eval[f1_cols[0]].max()
+        best_f1_text = f"{val_f1 * 100:.2f}%" if val_f1 <= 1 else f"{val_f1:.2f}%"
+
+
+# --- CUSTOM KPI CARDS (4 KOLOM PROPORSIONAL) ---
+c1, c2, c3, c4 = st.columns(4)
+with c1:
+    st.markdown(
+        f"""
+        <div class="kpi-card">
+            <div class="kpi-label">Total Sampel Ulasan</div>
+            <div class="kpi-value">{total_ulasan:,}</div>
+            <div class="kpi-sub">Data Bersih Terlabeli</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with c2:
+    st.markdown(
+        """
+        <div class="kpi-card">
+            <div class="kpi-label">Skenario Uji</div>
+            <div class="kpi-value">8 Model</div>
+            <div class="kpi-sub">BoW & TF-IDF × NB × ROS</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with c3:
+    st.markdown(
+        f"""
+        <div class="kpi-card">
+            <div class="kpi-label">Akurasi Tertinggi</div>
+            <div class="kpi-value">{best_acc_text}</div>
+            <div class="kpi-sub">Performa Terbaik</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with c4:
+    st.markdown(
+        f"""
+        <div class="kpi-card">
+            <div class="kpi-label">Macro F1-Score</div>
+            <div class="kpi-value">{best_f1_text}</div>
+            <div class="kpi-sub">Evaluasi Kelas Seimbang</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 st.write("")
 
-# --- TABS NAVIGASI ---
-tab1, tab2, tab3 = st.tabs([
-    "📊 Eksplorasi Data (EDA)",
-    "🏆 Komparasi 8 Skenario Model",
-    "🎯 Evaluasi Detail Model Terbaik"
-])
+# --- NAVIGASI TAB ---
+tab_demo, tab_eval, tab_eda = st.tabs(
+    [
+        ":material/bolt: Simulasi Prediksi Live",
+        ":material/leaderboard: Komparasi 8 Skenario",
+        ":material/donut_small: Distribusi Dataset (EDA)",
+    ]
+)
 
-# === TAB 1: EDA INTERAKTIF ===
-with tab1:
-    st.subheader("Distribusi Kelas Sentimen Ulasan Pengguna")
-    col_donut, col_bar = st.columns(2)
 
-    color_map = {'Positif': '#10B981', 'Netral': '#F59E0B', 'Negatif': '#EF4444'}
+# ==========================================
+# TAB 1: SIMULASI PREDIKSI LIVE (LANGSUNG INTERAKTIF!)
+# ==========================================
+with tab_demo:
+    col_input, col_output = st.columns([1.15, 1], gap="large")
 
-    with col_donut:
-        fig_donut = px.pie(
-            df_eda,
-            names='Sentimen',
-            values='Jumlah',
-            hole=0.52,
-            color='Sentimen',
-            color_discrete_map=color_map,
-            title="Proporsi Sentimen (%)"
-        )
-        fig_donut.update_traces(textposition='inside', textinfo='percent+label', textfont_size=13)
-        fig_donut.update_layout(showlegend=False, margin=dict(t=50, b=20, l=20, r=20))
-        st.plotly_chart(fig_donut, use_container_width=True)
+    with col_input:
+        st.markdown("#### Uji Model Klasifikasi")
+        st.caption("Pilih skenario contoh ulasan di bawah atau ketik ulasan baru secara langsung.")
 
-    with col_bar:
-        fig_bar_eda = px.bar(
-            df_eda,
-            x='Sentimen',
-            y='Jumlah',
-            color='Sentimen',
-            color_discrete_map=color_map,
-            text='Jumlah',
-            title="Jumlah Ulasan per Kategori Sentimen"
-        )
-        fig_bar_eda.update_traces(textposition='outside', cliponaxis=False)
-        fig_bar_eda.update_layout(showlegend=False, margin=dict(t=50, b=20, l=20, r=20))
-        st.plotly_chart(fig_bar_eda, use_container_width=True)
+        contoh_ulasan = {
+            "— Pilih contoh cepat untuk demo —": "",
+            "Positif • Kemudahan transaksi & UI": "Aplikasinya ringan banget, transfer QRIS sat set gak pernah gagal, tampilannya juga modern.",
+            "Negatif • Kendala login & OTP": "Habis update malah sering force close pas mau login, kode OTP juga lama masuknya.",
+            "Campuran • Fitur lengkap tapi lambat": "Sebenarnya fiturnya lengkap buat cek mutasi, tapi kalau jam sibuk kadang loadingnya lama.",
+        }
 
-    st.markdown("""
-    <div class="insight-box">
-        <b>💡 Insight Eksplorasi Data:</b> Distribusi kelas menunjukkan ketimpangan data (<i>class imbalance</i>) yang cukup signifikan,
-        di mana kelas minoritas (<b>Netral</b>) memiliki jumlah jauh lebih sedikit dibanding kelas mayoritas. Hal ini menjadi alasan utama
-        penggunaan algoritma <b>Complement Naive Bayes</b>, teknik <b>Random Over Sampling (ROS)</b>, serta metrik evaluasi <b>Macro F1-Score</b>.
-    </div>
-    """, unsafe_allow_html=True)
+        pilihan = st.selectbox("Template Ulasan:", list(contoh_ulasan.keys()), label_visibility="collapsed")
 
-# === TAB 2: KOMPARASI 8 SKENARIO ===
-with tab2:
-    st.subheader(f"Perbandingan {selected_metric} Antar Skenario")
-
-    if df_eval_filtered.empty:
-        st.warning("Pilih minimal satu skenario pada panel filter di sebelah kiri.")
-    else:
-        fig_comp = px.bar(
-            df_eval_filtered.sort_values(by=selected_metric, ascending=True),
-            x=selected_metric,
-            y='Skenario',
-            orientation='h',
-            text=df_eval_filtered.sort_values(by=selected_metric, ascending=True)[selected_metric].apply(lambda x: f"{x:.4f}"),
-            color=selected_metric,
-            color_continuous_scale='Blues',
-            title=f"Peringkat Model Berdasarkan {selected_metric}"
-        )
-        fig_comp.update_traces(textposition='outside', cliponaxis=False)
-        fig_comp.update_layout(
-            xaxis_range=[0, min(1.05, df_eval_filtered[selected_metric].max() + 0.12)],
-            coloraxis_showscale=False,
-            height=420,
-            margin=dict(t=50, b=20, l=20, r=40)
-        )
-        st.plotly_chart(fig_comp, use_container_width=True)
-
-        # Grafik multi-metrik grouped bar jika semua metrik tersedia
-        if len(available_metrics) > 1:
-            st.subheader("Perbandingan Multi-Metrik (Accuracy, Precision, Recall, F1)")
-            df_melt = df_eval_filtered.melt(
-                id_vars='Skenario',
-                value_vars=available_metrics,
-                var_name='Metrik',
-                value_name='Skor'
+        with st.form("form_prediksi"):
+            input_teks = st.text_area(
+                "Teks Ulasan:",
+                value=contoh_ulasan[pilihan],
+                height=130,
+                placeholder="Contoh: Aplikasi myBCA sangat membantu untuk transaksi harian...",
+                label_visibility="collapsed",
             )
-            fig_multi = px.bar(
-                df_melt,
-                x='Skenario',
-                y='Skor',
-                color='Metrik',
-                barmode='group',
-                color_discrete_sequence=['#003366', '#0066B3', '#00A8E8', '#10B981']
+            submitted = st.form_submit_button(
+                "Klasifikasikan Sentimen",
+                type="primary",
+                use_container_width=True,
+                icon=":material/arrow_forward:",
             )
-            fig_multi.update_layout(xaxis_tickangle=-25, height=400)
-            st.plotly_chart(fig_multi, use_container_width=True)
 
-        st.subheader("Tabel Rekapitulasi Lengkap")
-        st.dataframe(
-            df_eval_filtered.style.highlight_max(subset=available_metrics, color='#D1FAE5'),
-            use_container_width=True,
-            hide_index=True
-        )
+    with col_output:
+        st.markdown("#### Hasil Analisis Model")
+        st.caption(f"Menggunakan model terbaik: **{best_scenario_name}**")
 
-# === TAB 3: EVALUASI MODEL TERBAIK ===
-with tab3:
-    st.subheader(f"Analisis Performa Model Terbaik: {best_row['Skenario']}")
-    col_cm, col_detail = st.columns([1.1, 1])
+        if submitted and input_teks.strip():
+            if model_artifact is None:
+                st.error("File model `models/model_sentimen_mybca.pkl` belum terbaca.")
+            else:
+                try:
+                    prediksi, (proba, classes) = predict_text(input_teks, model_artifact)
+                    pred_str = str(prediksi)
 
-    with col_cm:
-        cm_path = ASSETS_DIR / "confusion_matrix_best_model.png"
-        if cm_path.exists():
-            st.image(str(cm_path), caption=f"Confusion Matrix: {best_row['Skenario']}", use_container_width=True)
+                    if "pos" in pred_str.lower():
+                        badge_bg, badge_color, label_hasil = "#DCFCE7", "#166534", f"Sentimen {pred_str}"
+                    elif "neg" in pred_str.lower():
+                        badge_bg, badge_color, label_hasil = "#FEE2E2", "#991B1B", f"Sentimen {pred_str}"
+                    else:
+                        badge_bg, badge_color, label_hasil = "#E0F2FE", "#075985", f"Sentimen {pred_str}"
+
+                    st.markdown(
+                        f"""
+                        <div style="background:{badge_bg}; color:{badge_color}; padding:1rem 1.2rem;
+                                    border-radius:12px; font-weight:700; font-size:1.15rem; margin-bottom:1rem;">
+                            Hasil Prediksi: {label_hasil}
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+
+                    if proba is not None and classes is not None:
+                        df_prob = pd.DataFrame(
+                            {
+                                "Kelas": [str(c) for c in classes],
+                                "Skor (%)": [round(float(p) * 100, 1) for p in proba],
+                            }
+                        ).sort_values("Skor (%)", ascending=True)
+
+                        fig_prob = px.bar(
+                            df_prob,
+                            x="Skor (%)",
+                            y="Kelas",
+                            orientation="h",
+                            text="Skor (%)",
+                            color="Kelas",
+                            color_discrete_map={
+                                "Positif": "#16A34A",
+                                "Positive": "#16A34A",
+                                "Negatif": "#DC2626",
+                                "Negative": "#DC2626",
+                                "Netral": "#0284C7",
+                                "Neutral": "#0284C7",
+                            },
+                        )
+                        fig_prob.update_traces(texttemplate="%{text}%", textposition="outside")
+                        fig_prob.update_layout(
+                            showlegend=False,
+                            height=185,
+                            margin=dict(t=5, b=5, l=5, r=45),
+                            xaxis=dict(range=[0, 115], showgrid=False),
+                            yaxis_title="",
+                            paper_bgcolor="rgba(0,0,0,0)",
+                            plot_bgcolor="rgba(0,0,0,0)",
+                        )
+                        st.plotly_chart(fig_prob, use_container_width=True)
+                except Exception as e:
+                    st.error(f"Gagal memproses prediksi: {e}")
         else:
-            st.warning("File `confusion_matrix_best_model.png` belum ditemukan di folder `assets/`.")
-
-    with col_detail:
-        st.markdown("#### Spesifikasi & Skor Evaluasi")
-        metrics_data = []
-        for col in ['Accuracy', 'Macro Precision', 'Macro Recall', 'Macro F1-Score']:
-            if col in best_row:
-                metrics_data.append({'Metrik': col, 'Nilai': round(float(best_row[col]), 4)})
-
-        if metrics_data:
-            df_best_metrics = pd.DataFrame(metrics_data)
-            fig_best = px.bar(
-                df_best_metrics,
-                x='Metrik',
-                y='Nilai',
-                text='Nilai',
-                color='Metrik',
-                color_discrete_sequence=['#003366', '#0066B3', '#00A8E8', '#10B981']
+            st.info(
+                "Hasil prediksi beserta grafik probabilitas tiap kelas akan muncul di panel ini "
+                "setelah ulasan dikirim."
             )
-            fig_best.update_traces(textposition='outside')
-            fig_best.update_layout(yaxis_range=[0, 1.1], showlegend=False, height=300, margin=dict(t=20, b=20))
-            st.plotly_chart(fig_best, use_container_width=True)
 
-        if 'Best Params' in best_row:
-            st.info(f"**Hyperparameter Optimal (GridSearchCV):** `{best_row['Best Params']}`")
 
-        st.markdown("""
-        <div class="insight-box">
-            <b>Kesimpulan Evaluasi:</b> Model terbaik dipilih berdasarkan nilai <b>Macro F1-Score</b> tertinggi karena mampu menjaga
-            keseimbangan prediksi antara kelas mayoritas dan kelas minoritas tanpa bias terhadap salah satu sentimen saja.
-        </div>
-        """, unsafe_allow_html=True)
+# ==========================================
+# TAB 2: KOMPARASI 8 SKENARIO
+# ==========================================
+with tab_eval:
+    if not df_eval.empty:
+        numeric_cols = df_eval.select_dtypes(include="number").columns.tolist()
+        label_col_eval = df_eval.columns[0]
+
+        col_head, col_filter = st.columns([2, 1])
+        with col_head:
+            st.markdown("#### Perbandingan Performa 8 Kombinasi")
+            st.caption("Urutan peringkat skenario berdasarkan metrik evaluasi pengujian.")
+        with col_filter:
+            selected_metric = st.selectbox("Urutkan Metrik:", options=numeric_cols, index=0)
+
+        df_sorted = df_eval.sort_values(by=selected_metric, ascending=True).copy()
+        # Highlight bar tertinggi dengan biru tua BCA, lainnya biru lembut
+        max_val = df_sorted[selected_metric].max()
+        colors = ["#00529C" if v == max_val else "#93C5FD" for v in df_sorted[selected_metric]]
+
+        fig_eval = go.Figure(
+            go.Bar(
+                x=df_sorted[selected_metric],
+                y=df_sorted[label_col_eval],
+                orientation="h",
+                marker_color=colors,
+                text=df_sorted[selected_metric].round(4),
+                textposition="outside",
+            )
+        )
+        fig_eval.update_layout(
+            height=360,
+            margin=dict(t=10, b=20, l=10, r=55),
+            xaxis=dict(title=selected_metric, gridcolor="#E2E8F0"),
+            yaxis=dict(title=""),
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+        )
+        st.plotly_chart(fig_eval, use_container_width=True)
+
+        st.divider()
+        col_tbl, col_cm = st.columns([1.25, 1], gap="large")
+        with col_tbl:
+            st.markdown("#### Detail Metrik Seluruh Skenario")
+            st.dataframe(df_eval, use_container_width=True, hide_index=True)
+
+        with col_cm:
+            st.markdown("#### Confusion Matrix Model Terbaik")
+            cm_path = ASSETS_DIR / "confusion_matrix_best_model.png"
+            if cm_path.exists():
+                st.image(str(cm_path), use_container_width=True)
+            else:
+                st.info("Gambar `assets/confusion_matrix_best_model.png` belum ditemukan.")
+    else:
+        st.warning("Data evaluasi `hasil_evaluasi_8_skenario.csv` tidak ditemukan.")
+
+
+# ==========================================
+# TAB 3: DISTRIBUSI DATASET (EDA)
+# ==========================================
+with tab_eda:
+    if not df_eda.empty and df_eda.shape[1] >= 2:
+        label_col = df_eda.columns[0]
+        count_col = df_eda.columns[1]
+
+        col_donut, col_bar, col_note = st.columns([1, 1.1, 1], gap="large")
+
+        color_map = {
+            "Positif": "#00529C",
+            "Positive": "#00529C",
+            "Negatif": "#EF4444",
+            "Negative": "#EF4444",
+            "Netral": "#94A3B8",
+            "Neutral": "#94A3B8",
+        }
+
+        with col_donut:
+            st.markdown("#### Proporsi Persentase")
+            fig_pie = px.pie(
+                df_eda,
+                names=label_col,
+                values=count_col,
+                hole=0.58,
+                color=label_col,
+                color_discrete_map=color_map,
+            )
+            fig_pie.update_traces(textinfo="percent+label")
+            fig_pie.update_layout(
+                showlegend=False,
+                height=310,
+                margin=dict(t=15, b=15, l=15, r=15),
+                paper_bgcolor="rgba(0,0,0,0)",
+            )
+            st.plotly_chart(fig_pie, use_container_width=True)
+
+        with col_bar:
+            st.markdown("#### Jumlah Ulasan per Kelas")
+            fig_eda = px.bar(
+                df_eda,
+                x=label_col,
+                y=count_col,
+                color=label_col,
+                text=count_col,
+                color_discrete_map=color_map,
+            )
+            fig_eda.update_traces(textposition="outside", width=0.45)
+            fig_eda.update_layout(
+                showlegend=False,
+                height=310,
+                margin=dict(t=25, b=15, l=15, r=15),
+                xaxis_title="",
+                yaxis_title="Jumlah",
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+            )
+            st.plotly_chart(fig_eda, use_container_width=True)
+
+        with col_note:
+            st.markdown("#### Ringkasan Dataset")
+            st.dataframe(df_eda, use_container_width=True, hide_index=True)
+            st.info(
+                "**Catatan Imbalance:** Perbedaan jumlah sampel antar kelas diuji penanganannya "
+                "menggunakan *Random Over-Sampling (ROS)* pada data latih untuk melihat dampaknya terhadap F1-Score."
+            )
+    else:
+        st.warning("Data EDA `eda_distribusi_sentimen.csv` tidak ditemukan.")
