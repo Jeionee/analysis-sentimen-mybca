@@ -204,8 +204,8 @@ model_artifact = load_sentiment_model()
 
 # --- SIDEBAR (OPSIONAL JIKA DIBUKA) ---
 with st.sidebar:
-    st.markdown("### Detail Metodologi")
-    st.caption("Final Project UAS • Sistem Informasi")
+    st.markdown("### Detail Project & Rancangan Eksperimen")
+    st.caption("Final Project UAS • Kelompok 8")
     st.divider()
     st.markdown(
         """

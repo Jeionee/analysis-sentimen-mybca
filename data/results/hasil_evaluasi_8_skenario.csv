@@ -1,9 +1,9 @@
-Skenario,Ekstraksi Fitur,Sampling,Algoritma,Best Params,Accuracy,Macro Precision,Macro Recall,Macro F1-Score
-BoW + ComplementNB (Tanpa ROS),BoW,Tanpa ROS,ComplementNB,"{'model__alpha': 0.1, 'vectorizer__ngram_range': (1, 1)}",0.7686,0.6364,0.593,0.5996
-TF-IDF + MultinomialNB (Dengan ROS),TF-IDF,Dengan ROS,MultinomialNB,"{'model__alpha': 0.1, 'vectorizer__ngram_range': (1, 2)}",0.7451,0.6077,0.591,0.5956
-BoW + MultinomialNB (Dengan ROS),BoW,Dengan ROS,MultinomialNB,"{'model__alpha': 0.1, 'vectorizer__ngram_range': (1, 2)}",0.7412,0.6031,0.5878,0.5921
-TF-IDF + ComplementNB (Dengan ROS),TF-IDF,Dengan ROS,ComplementNB,"{'model__alpha': 0.1, 'vectorizer__ngram_range': (1, 2)}",0.7255,0.6001,0.588,0.5892
-TF-IDF + ComplementNB (Tanpa ROS),TF-IDF,Tanpa ROS,ComplementNB,"{'model__alpha': 0.01, 'vectorizer__ngram_range': (1, 2)}",0.7765,0.6082,0.5855,0.5882
-TF-IDF + MultinomialNB (Tanpa ROS),TF-IDF,Tanpa ROS,MultinomialNB,"{'model__alpha': 0.01, 'vectorizer__ngram_range': (1, 2)}",0.7882,0.6074,0.5805,0.577
-BoW + ComplementNB (Dengan ROS),BoW,Dengan ROS,ComplementNB,"{'model__alpha': 0.5, 'vectorizer__ngram_range': (1, 2)}",0.7059,0.5922,0.5717,0.5736
-BoW + MultinomialNB (Tanpa ROS),BoW,Tanpa ROS,MultinomialNB,"{'model__alpha': 0.1, 'vectorizer__ngram_range': (1, 2)}",0.7882,0.5606,0.5693,0.5599
+Skenario,Ekstraksi Fitur,Sampling,Algoritma,Best Params,CV Macro F1,Accuracy,Macro Precision,Macro Recall,Macro F1-Score
+BoW + MultinomialNB (Dengan ROS),BoW,Dengan ROS,MultinomialNB,"{'model__alpha': 2.0, 'vectorizer__ngram_range': (1, 2)}",0.5438,0.6433,0.5694,0.5126,0.5246
+TF-IDF + MultinomialNB (Dengan ROS),TF-IDF,Dengan ROS,MultinomialNB,"{'model__alpha': 2.0, 'vectorizer__ngram_range': (1, 2)}",0.5407,0.5867,0.5463,0.4801,0.4917
+BoW + ComplementNB (Dengan ROS),BoW,Dengan ROS,ComplementNB,"{'model__alpha': 2.0, 'vectorizer__ngram_range': (1, 2)}",0.5394,0.62,0.5255,0.4834,0.4964
+TF-IDF + ComplementNB (Dengan ROS),TF-IDF,Dengan ROS,ComplementNB,"{'model__alpha': 2.0, 'vectorizer__ngram_range': (1, 2)}",0.5251,0.6,0.5452,0.5036,0.5097
+BoW + ComplementNB (Tanpa ROS),BoW,Tanpa ROS,ComplementNB,"{'model__alpha': 1.0, 'vectorizer__ngram_range': (1, 1)}",0.5174,0.71,0.4796,0.4864,0.4769
+TF-IDF + ComplementNB (Tanpa ROS),TF-IDF,Tanpa ROS,ComplementNB,"{'model__alpha': 0.1, 'vectorizer__ngram_range': (1, 1)}",0.5152,0.6667,0.4482,0.4774,0.4623
+BoW + MultinomialNB (Tanpa ROS),BoW,Tanpa ROS,MultinomialNB,"{'model__alpha': 0.1, 'vectorizer__ngram_range': (1, 2)}",0.511,0.7233,0.5731,0.516,0.5268
+TF-IDF + MultinomialNB (Tanpa ROS),TF-IDF,Tanpa ROS,MultinomialNB,"{'model__alpha': 0.01, 'vectorizer__ngram_range': (1, 2)}",0.4866,0.7067,0.4935,0.4627,0.4586
