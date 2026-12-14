@@ -1,8 +1,14 @@
-import os
+from pathlib import Path
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+
+# --- PATH PROYEK ---
+BASE_DIR = Path(__file__).parent
+DATA_DIR = BASE_DIR / "data" / "results"
+ASSETS_DIR = BASE_DIR / "assets"
 
 # --- KONFIGURASI HALAMAN ---
 st.set_page_config(
@@ -76,10 +82,10 @@ st.markdown("""
 
 # --- LOAD DATA ---
 try:
-    df_eda = pd.read_csv('eda_distribusi_sentimen.csv')
-    df_eval = pd.read_csv('hasil_evaluasi_8_skenario.csv')
+    df_eda = pd.read_csv(DATA_DIR / "eda_distribusi_sentimen.csv")
+    df_eval = pd.read_csv(DATA_DIR / "hasil_evaluasi_8_skenario.csv")
 except FileNotFoundError:
-    st.error("File `eda_distribusi_sentimen.csv` atau `hasil_evaluasi_8_skenario.csv` belum ditemukan di folder proyek.")
+    st.error("File `eda_distribusi_sentimen.csv` atau `hasil_evaluasi_8_skenario.csv` belum ditemukan di folder `data/results/`.")
     st.stop()
 
 # Urutkan df_eval berdasarkan Macro F1-Score tertinggi
@@ -272,10 +278,11 @@ with tab3:
     col_cm, col_detail = st.columns([1.1, 1])
 
     with col_cm:
-        if os.path.exists('confusion_matrix_best_model.png'):
-            st.image('confusion_matrix_best_model.png', caption=f"Confusion Matrix — {best_row['Skenario']}", use_container_width=True)
+        cm_path = ASSETS_DIR / "confusion_matrix_best_model.png"
+        if cm_path.exists():
+            st.image(str(cm_path), caption=f"Confusion Matrix: {best_row['Skenario']}", use_container_width=True)
         else:
-            st.warning("File `confusion_matrix_best_model.png` belum ditemukan di folder proyek.")
+            st.warning("File `confusion_matrix_best_model.png` belum ditemukan di folder `assets/`.")
 
     with col_detail:
         st.markdown("#### Spesifikasi & Skor Evaluasi")
