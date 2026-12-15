@@ -235,25 +235,31 @@ st.markdown(
 
 
 # --- HITUNG METRIK RINGKASAN ---
-total_ulasan = int(df_eda.iloc[:, 1].sum()) if not df_eda.empty and df_eda.shape[1] >= 2 else 1272
-best_acc_text = "78.82%"
-best_f1_text = "57.70%"
-best_scenario_name = "TF-IDF + Complement NB + ROS"
+total_ulasan = int(df_eda.iloc[:, 1].sum()) if not df_eda.empty and df_eda.shape[1] >= 2 else 1500
+best_cv_f1_text = "54.38%"
+best_test_f1_text = "52.46%"
+best_acc_text = "64.33%"
+best_scenario_name = "BoW + MultinomialNB (Dengan ROS)"
 
 if not df_eval.empty:
+    cv_cols = [c for c in df_eval.columns if "cv" in c.lower() and "f1" in c.lower()]
+    test_f1_cols = [c for c in df_eval.columns if "f1" in c.lower() and "cv" not in c.lower()]
     acc_cols = [c for c in df_eval.columns if "acc" in c.lower() or "akurasi" in c.lower()]
-    f1_cols = [c for c in df_eval.columns if "f1" in c.lower()]
     name_cols = [c for c in df_eval.columns if "skenario" in c.lower() or "model" in c.lower() or "kombinasi" in c.lower()]
 
-    if acc_cols:
-        best_idx = df_eval[acc_cols[0]].idxmax()
-        val_acc = df_eval.loc[best_idx, acc_cols[0]]
-        best_acc_text = f"{val_acc * 100:.2f}%" if val_acc <= 1 else f"{val_acc:.2f}%"
+    if cv_cols:
+        best_idx = df_eval[cv_cols[0]].idxmax()
+        val_cv = df_eval.loc[best_idx, cv_cols[0]]
+        best_cv_f1_text = f"{val_cv * 100:.2f}%" if val_cv <= 1 else f"{val_cv:.2f}%"
+
         if name_cols:
             best_scenario_name = str(df_eval.loc[best_idx, name_cols[0]])
-    if f1_cols:
-        val_f1 = df_eval.loc[best_idx, f1_cols[0]] if acc_cols else df_eval[f1_cols[0]].max()
-        best_f1_text = f"{val_f1 * 100:.2f}%" if val_f1 <= 1 else f"{val_f1:.2f}%"
+        if test_f1_cols:
+            val_test_f1 = df_eval.loc[best_idx, test_f1_cols[0]]
+            best_test_f1_text = f"{val_test_f1 * 100:.2f}%" if val_test_f1 <= 1 else f"{val_test_f1:.2f}%"
+        if acc_cols:
+            val_acc = df_eval.loc[best_idx, acc_cols[0]]
+            best_acc_text = f"{val_acc * 100:.2f}%" if val_acc <= 1 else f"{val_acc:.2f}%"
 
 
 # --- CUSTOM KPI CARDS (4 KOLOM PROPORSIONAL) ---
@@ -284,9 +290,9 @@ with c3:
     st.markdown(
         f"""
         <div class="kpi-card">
-            <div class="kpi-label">Akurasi Tertinggi</div>
-            <div class="kpi-value">{best_acc_text}</div>
-            <div class="kpi-sub">Performa Terbaik</div>
+            <div class="kpi-label">CV Macro F1 (Terbaik)</div>
+            <div class="kpi-value">{best_cv_f1_text}</div>
+            <div class="kpi-sub">BoW + MNB (Dengan ROS)</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -295,9 +301,9 @@ with c4:
     st.markdown(
         f"""
         <div class="kpi-card">
-            <div class="kpi-label">Macro F1-Score</div>
-            <div class="kpi-value">{best_f1_text}</div>
-            <div class="kpi-sub">Evaluasi Kelas Seimbang</div>
+            <div class="kpi-label">Macro F1 Data Uji</div>
+            <div class="kpi-value">{best_test_f1_text}</div>
+            <div class="kpi-sub">Akurasi Uji: {best_acc_text}</div>
         </div>
         """,
         unsafe_allow_html=True,
